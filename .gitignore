@@ -1,0 +1,43 @@
+# Third-party clone with its own git history. Get it again with:
+# git clone https://github.com/ggml-org/whisper.cpp.git
+whisper.cpp/
+
+# Model files (too large for GitHub)
+*.bin
+*.gguf
+*.pt
+*.safetensors
+*.mlmodelc/
+*.mlpackage/
+models/
+
+# Audio: recordings may contain patient information
+*.wav
+*.mp3
+*.m4a
+*.ogg
+*.flac
+*.webm
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Logs, OS and editor files
+*.log
+.DS_Store
+.idea/
+.vscode/
