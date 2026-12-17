@@ -77,6 +77,36 @@ TESTS = {
         "reference": "transcripts/hinglish-test-02-16k.txt",
         "hypothesis": "hypotheses/hinglish-02-large-turbo.txt",
     },
+    "Hinglish 02 Large Turbo": {
+        "reference": "transcripts/hinglish-test-02-16k.txt",
+        "hypothesis": "hypotheses/hinglish-02-large-turbo.txt",
+    },
+    "Hinglish 03 Medium": {
+        "reference": "transcripts/hinglish-test-03-16k.txt",
+        "hypothesis": "hypotheses/hinglish-03-medium.txt",
+    },
+
+    "Hinglish 03 Large Turbo": {
+        "reference": "transcripts/hinglish-test-03-16k.txt",
+        "hypothesis": "hypotheses/hinglish-03-large-turbo-clean.txt",
+    },
+    "Hinglish 03 Large Turbo Fast Auto": {
+        "reference": "transcripts/hinglish-test-03-16k.txt",
+        "hypothesis": "hypotheses/hinglish-03-large-turbo-fast-auto.txt",
+    },
+    "Hinglish 02 Large Turbo Beam5 Best5": {
+        "reference": "transcripts/hinglish-test-02-16k.txt",
+        "hypothesis": "hypotheses/hinglish-02-large-turbo-beam5-bestof5.txt",
+    },
+        "Hinglish 04 Large Turbo Fast": {
+        "reference": "transcripts/hinglish-test-04-16k.txt",
+        "hypothesis": "hypotheses/hinglish-04-large-turbo-fast.txt",
+    },
+
+    "Hinglish 04 Large Turbo Beam5 Bestof5": {
+        "reference": "transcripts/hinglish-test-04-16k.txt",
+        "hypothesis": "hypotheses/hinglish-04-large-turbo-beam5-bestof5.txt",
+    },
 }
 
 
