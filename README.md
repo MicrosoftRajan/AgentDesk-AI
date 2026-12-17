@@ -7,7 +7,7 @@ Speech-to-text workspace for [AgentDesk](https://github.com/MicrosoftRajan), a c
 **Experimental. Not connected to the AgentDesk app or backend.**
 
 - Voice input in the app is planned for a later phase (70h). No speech model has been chosen yet.
-- First tests use the multilingual `medium-q5_0` model with one recording each in English, Hindi and Hinglish. English works well. Hindi and Hinglish are not accurate enough yet. See [Evaluation](#evaluation).
+- `medium` and `large-v3-turbo` have been compared on four short recordings in English, Hindi and Hinglish. `large-v3-turbo` looks better so far, but more recordings are needed. See the [evaluation results](asr-evaluation/README.md#results-2026-12-17).
 - This is not the Node/TypeScript `agentdesk-ai` service described in AgentDesk plan 76.
 
 ## What is in this repository
@@ -18,8 +18,9 @@ Speech-to-text workspace for [AgentDesk](https://github.com/MicrosoftRajan), a c
 | `whisper.cpp/` | No | Third-party engine, cloned during setup |
 | `whisper.cpp/models/ggml-medium-q5_0.bin` | No | Speech model (514 MiB), downloaded during setup |
 | `asr-evaluation/evaluate.py` | Yes | Compares model output with the correct text |
-| `asr-evaluation/transcripts/` | Yes | Reference text: what was actually said |
-| `asr-evaluation/hypotheses/` | Yes | Model output |
+| `asr-evaluation/README.md` | Yes | How to run the evaluation, results and known limits |
+| `asr-evaluation/transcripts/` | No | Reference text: what was actually said |
+| `asr-evaluation/hypotheses/` | No | Model output |
 | `asr-evaluation/audio/` | No | Test recordings, kept on your own machine |
 
 ## Setup (macOS)
@@ -78,44 +79,13 @@ The server has no login or access control. Keep it on `127.0.0.1` and never expo
 
 ## Evaluation
 
-`asr-evaluation/` measures how close the model's text is to what was said. It needs Python 3 and no extra packages.
-
-- **WER** (word error rate): share of words that are wrong, missing or extra. Lower is better, and it can go above 100%.
-- **CER** (character error rate): the same, counted by character.
-- **S/D/I:** substitutions, deletions and insertions.
-
-### Run it
-
-From the root of this repository:
+`asr-evaluation/` compares model output with the correct text and prints error rates:
 
 ```bash
-# 1. Transcribe a recording (writes asr-evaluation/hypotheses/hindi-medium.txt)
-./whisper.cpp/build/bin/whisper-cli \
-  -m whisper.cpp/models/ggml-medium-q5_0.bin \
-  -f asr-evaluation/audio/hindi-clean-16k.wav \
-  -l hi -otxt -of asr-evaluation/hypotheses/hindi-medium
-
-# 2. Compare all languages
 python3 asr-evaluation/evaluate.py
 ```
 
-Use `-l en` for English and `-l hi` for Hindi and Hinglish. The file names are listed in `TESTS` in `evaluate.py`.
-
-### First results (2026-12-17, `medium-q5_0`)
-
-| Language | WER from `evaluate.py` | WER with vowel signs kept |
-|---|---|---|
-| English | 19.57% | 19.57% |
-| Hindi | 42.42% | 45.83% |
-| Hinglish | 130.36% | 111.63% |
-
-There is only one short recording per language, so these numbers are not enough to choose a model.
-
-### Known issues
-
-- **Hindi text is split incorrectly.** `normalize()` removes Devanagari vowel signs, so `मेरा` becomes `म र`. Do not rely on the script's Hindi and Hinglish scores until this is fixed. The last column above shows the scores without this bug.
-- **Different scripts count as errors.** The references write English words in Latin script (`doctor`), but the model often writes them in Devanagari (`डॉक्टर`). A correctly heard word is then marked wrong.
-- **The Hinglish reference may not be word for word.** The model output differs from it in sentence order and content. Check it against the recording.
+It needs your own recordings and transcripts, which are not in Git. See [asr-evaluation/README.md](asr-evaluation/README.md) for the steps and results.
 
 ## Troubleshooting
 
@@ -125,8 +95,7 @@ The build has Core ML turned on, but the Core ML model file is missing. Repeat s
 
 ## Privacy rules
 
-- Never commit recordings, model files or `.env` files.
-- Commit only made-up test transcripts, with no real names or personal details.
+- Never commit recordings, transcripts, model output, model files or `.env` files.
 - Do not test with real patient audio. Use sample or made-up phrases.
 - In AgentDesk, audio must not be stored or logged, and the user must be able to edit the transcript before it is sent.
 

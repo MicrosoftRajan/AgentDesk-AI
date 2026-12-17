@@ -41,3 +41,8 @@ venv/
 .DS_Store
 .idea/
 .vscode/
+
+
+# Test text with personal details
+asr-evaluation/transcripts/
+asr-evaluation/hypotheses/
