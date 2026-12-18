@@ -1,0 +1,59 @@
+{
+    "test_id": "hinglish-test-04",
+    "transcript_file": "/Users/rajan/Desktop/AgentDesk/AgentDesk-AI/asr-evaluation/hypotheses/hinglish-04-large-turbo-fast.txt",
+    "reference_file": "/Users/rajan/Desktop/AgentDesk/AgentDesk-AI/asr-evaluation/clinical-evaluation/references/test-04-reference.json",
+    "extracted_entities": {
+        "patient_name": "राजन यादाव",
+        "symptom_duration_days": 5,
+        "symptoms": [
+            {
+                "name": "headache",
+                "severity": "severe"
+            },
+            {
+                "name": "fever",
+                "severity": "mild"
+            }
+        ],
+        "temperature": {
+            "value": 101,
+            "unit": null
+        },
+        "appointment": {
+            "date_expression": "tomorrow",
+            "time": "14:00",
+            "provider_type": "physician"
+        },
+        "requested_actions": [
+            "book_appointment",
+            "check_medical_history"
+        ]
+    },
+    "evaluation": {
+        "patient_name": "UNCERTAIN",
+        "symptom_duration_days": "CORRECT",
+        "symptoms": {
+            "headache": {
+                "name": "CORRECT",
+                "severity": "CORRECT"
+            },
+            "fever": {
+                "name": "CORRECT",
+                "severity": "CORRECT"
+            }
+        },
+        "temperature": {
+            "value": "CORRECT",
+            "unit": "UNCERTAIN"
+        },
+        "appointment": {
+            "date_expression": "CORRECT",
+            "time": "CORRECT",
+            "provider_type": "CORRECT"
+        },
+        "requested_actions": {
+            "book_appointment": "CORRECT",
+            "check_medical_history": "CORRECT"
+        }
+    }
+}
