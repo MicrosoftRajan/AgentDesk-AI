@@ -1,0 +1,6 @@
+# Allow-list: the image needs only these two files. whisper.cpp is fetched at a fixed commit inside the
+# build, and the model is mounted at run time, so no model, recording, transcript or .env can enter
+# the build context.
+*
+!models.sha256
+!server/docker-entrypoint.sh
