@@ -4,10 +4,10 @@ Speech-to-text workspace for [AgentDesk](https://github.com/MicrosoftRajan), a c
 
 ## Status
 
-**Experimental. Not connected to the AgentDesk app or backend.**
+**Used by the AgentDesk backend for speech-to-text (plan 79). The app's mic is not connected yet.**
 
-- Voice input in the app is planned for a later phase (70h). No speech model has been chosen yet.
-- `medium` and `large-v3-turbo` have been compared on four short recordings in English, Hindi and Hinglish. `large-v3-turbo` looks better so far, but more recordings are needed. See the [evaluation results](#results-2026-12-17).
+- The model is `large-v3-turbo` (`ggml-large-v3-turbo-q5_0.bin`), chosen from the [evaluation](#results-2026-12-17).
+- The AgentDesk backend sends audio to `whisper-server` here and returns an editable transcript (`/api/v1/asr`). Only the backend talks to it, never the app.
 - This is not the Node/TypeScript `agentdesk-ai` service described in AgentDesk plan 76.
 
 ## What is in this repository
@@ -15,8 +15,12 @@ Speech-to-text workspace for [AgentDesk](https://github.com/MicrosoftRajan), a c
 | Path | In Git? | Purpose |
 |---|---|---|
 | `README.md`, `.gitignore` | Yes | Setup guide and ignore rules |
+| `models.sha256` | Yes | SHA-256 of the model; both start scripts refuse any other file |
+| `server/start-whisper-server.sh` | Yes | Local server on the Mac (Metal), `127.0.0.1:8090` only |
+| `Dockerfile`, `.dockerignore`, `server/docker-entrypoint.sh` | Yes | CPU-only image for docker compose (`ai-service`) |
 | `whisper.cpp/` | No | Third-party engine, cloned during setup |
-| `whisper.cpp/models/ggml-medium-q5_0.bin` | No | Speech model (514 MiB), downloaded during setup |
+| `whisper.cpp/models/ggml-large-v3-turbo-q5_0.bin` | No | Speech model (547 MiB), downloaded during setup |
+| `whisper.cpp/models/ggml-medium-q5_0.bin` | No | Second model, used only by the evaluation |
 | `asr-evaluation/evaluate.py` | Yes | Compares model output with the correct text |
 | `asr-evaluation/README.md` | Yes | How to run the evaluation, results and known limits |
 | `asr-evaluation/transcripts/` | No | Reference text: what was actually said |
@@ -35,13 +39,16 @@ git clone https://github.com/ggml-org/whisper.cpp.git
 cd whisper.cpp
 git checkout c331e9ca
 
-# 2. Download the multilingual "medium" model (quantized)
-sh ./models/download-ggml-model.sh medium-q5_0
+# 2. Download the model the backend uses, and check it
+sh ./models/download-ggml-model.sh large-v3-turbo-q5_0
+cd models && shasum -a 256 -c ../../models.sha256 && cd ..
 
 # 3. Build
 cmake -B build -DWHISPER_COREML=OFF
 cmake --build build -j --config Release
 ```
+
+The evaluation also uses the `medium` model: `sh ./models/download-ggml-model.sh medium-q5_0`.
 
 ## Usage
 
@@ -61,21 +68,54 @@ To convert a recording to 16 kHz mono WAV first (needs `ffmpeg`):
 ffmpeg -i input.m4a -ar 16000 -ac 1 -c:a pcm_s16le output.wav
 ```
 
-### Run the local HTTP server
+### Run the server for the AgentDesk backend (Mac)
+
+From the root of this repository:
 
 ```bash
-./build/bin/whisper-server -m models/ggml-medium-q5_0.bin --port 8080
+./server/start-whisper-server.sh
 ```
 
-In another terminal:
+It checks the model's SHA-256, then runs `whisper-server` on `127.0.0.1:8090` with Metal. It takes no arguments, so a public host can't be passed by mistake (optional settings: `WHISPER_THREADS`, `WHISPER_MODEL_PATH`, `WHISPER_SERVER_BIN`). Then set `ASR_URL=http://127.0.0.1:8090` in `backend/.env`; the backend also needs `ffmpeg` on its `PATH`.
+
+Check it:
 
 ```bash
-curl http://127.0.0.1:8080/inference \
-  -F file=@samples/jfk.wav \
-  -F response_format=json
+curl -s http://127.0.0.1:8090/health          # {"status":"ok"} once the model is loaded
+lsof -iTCP:8090 -sTCP:LISTEN                  # must show 127.0.0.1:8090 only
 ```
 
-The server has no login or access control. Keep it on `127.0.0.1` and never expose it to the internet.
+The server has no login or access control, and it has a `/load` route that swaps the model. Keep it on `127.0.0.1` and never expose it to the network or the internet.
+
+### Run it with Docker (CPU)
+
+From the AgentDesk root, after the model is downloaded:
+
+```bash
+docker compose --profile ai up -d --build ai-service
+```
+
+- The image builds whisper.cpp at commit `c331e9ca` for the CPU only. It runs as a non-root user with a read-only filesystem.
+- The model is never in the image. Compose mounts the one file read-only at `/models`, and the entrypoint checks its SHA-256 before starting.
+- `ai-service` has no published port and joins only the internal `ai-internal` network (no internet). The backend reaches it at `http://ai-service:8090`, which compose sets as `ASR_URL`.
+- **On CPU it is much slower than Metal.** Measured 2026-12-20 in Docker Desktop on an M3 (8 CPUs, 4 GB):
+
+  | Recording | Metal (Mac) | CPU, 4 threads (default) | CPU, 8 threads |
+  |---|---|---|---|
+  | 20.1 s Hinglish | 2.9 s | 82.4 s | 51.4 s |
+  | 30.7 s English | 3.8 s | 119.7 s | not run |
+
+  Building with dot-product and int8 instructions made no real difference (50.0 s). With the backend's 60 s timeout, most recordings longer than about 15 s get 504 on this CPU. Set `WHISPER_THREADS` to the number of CPUs, and measure on the real server before relying on CPU.
+
+## Operations
+
+- **One request at a time.** whisper-server runs one transcription at a time; the backend sends at most one and never abandons it (plan 79, "Persistent inference").
+- **Leftover requests.** A backend that dies mid-request (crash, `kill -9`) can leave one request waiting inside whisper-server. It can't be cancelled while it waits; it clears by itself once it gets the model, at its first check. Measured cost of each leftover: about **1.1 s on Metal**, about **26 s on CPU** (on CPU the first check comes only after a full encoder pass). Only a **crash loop** builds these up.
+- **Symptom:** whisper-server has 8 worker threads. If leftovers block all 8, `/health` stops answering and the backend's `GET /api/v1/asr/status` reports `available: false`; transcriptions answer 503 or 504.
+- **Fix:** restart the service, which clears every leftover (on the Mac, `/health` answered again 0.7 s after starting):
+  - Docker: `docker compose --profile ai restart ai-service`
+  - Mac: stop `start-whisper-server.sh` (Ctrl-C) and run it again.
+  Then fix whatever made the backend crash.
 
 ## Evaluation
 
@@ -272,6 +312,7 @@ The build has Core ML turned on, but the Core ML model file is missing. Repeat s
 - Never commit recordings, transcripts, model output, model files or `.env` files.
 - Do not test with real patient audio. Use sample or made-up phrases.
 - In AgentDesk, audio must not be stored or logged, and the user must be able to edit the transcript before it is sent.
+- Never publish port 8090 or bind whisper-server to a public address.
 
 ## License
 

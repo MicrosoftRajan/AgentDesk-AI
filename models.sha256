@@ -1,0 +1,4 @@
+# SHA-256 of the speech model AgentDesk uses (plan 79). Source: Hugging Face ggerganov/whisper.cpp,
+# file ggml-large-v3-turbo-q5_0.bin, 574041195 bytes (checked 2026-12-20). start-whisper-server.sh refuses
+# to start when the local file doesn't match.
+394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2  ggml-large-v3-turbo-q5_0.bin
