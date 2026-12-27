@@ -2,6 +2,9 @@
 # git clone https://github.com/ggml-org/whisper.cpp.git
 whisper.cpp/
 
+# Prebuilt llama.cpp for local development (LOCAL-LLM.md)
+llama.cpp/
+
 # Model files (too large for GitHub)
 *.bin
 *.gguf
