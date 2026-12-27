@@ -2,3 +2,8 @@
 # file ggml-large-v3-turbo-q5_0.bin, 574041195 bytes (checked 2026-12-20). start-whisper-server.sh refuses
 # to start when the local file doesn't match.
 394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2  ggml-large-v3-turbo-q5_0.bin
+
+# SHA-256 of the language model for local development (plan 89). Source: Hugging Face Qwen/Qwen3-4B-GGUF at
+# revision bc640142c66e1fdd12af0bd68f40445458f3869b, 2497280256 bytes (checked 2026-12-27).
+# start-llama-server.sh refuses to start when the local file doesn't match.
+7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5  Qwen3-4B-Q4_K_M.gguf

@@ -17,8 +17,9 @@ Speech-to-text workspace for [AgentDesk](https://github.com/MicrosoftRajan), a c
 | Path | In Git? | Purpose |
 |---|---|---|
 | `README.md`, `.gitignore` | Yes | Setup guide and ignore rules |
-| `models.sha256` | Yes | SHA-256 of the model; both start scripts refuse any other file |
+| `models.sha256` | Yes | SHA-256 of each model; the start scripts refuse any other file |
 | `server/start-whisper-server.sh` | Yes | Local server on the Mac (Metal), `127.0.0.1:8090` only |
+| `LOCAL-LLM.md`, `server/start-llama-server.sh` | Yes | Local language model, for development only (plan 89), `127.0.0.1:8080` only |
 | `Dockerfile`, `.dockerignore`, `server/docker-entrypoint.sh` | Yes | CPU-only image for docker compose (`ai-service`) |
 | `whisper.cpp/` | No | Third-party engine, cloned during setup |
 | `whisper.cpp/models/ggml-large-v3-turbo-q5_0.bin` | No | Speech model (547 MiB), downloaded during setup |
