@@ -124,16 +124,50 @@ The first start pushed other apps into swap. **8 GB is enough for one developer 
 - The last message stays in the server's memory until the next one or a stop. macOS may write memory to its (encrypted) swap.
 - Readable JSON isn't the same as a correct answer. Every reply still goes through the extraction contract, and nothing here can book, move or cancel.
 
-## Known limits
+## Open problems before this model is connected
 
-- When only a new time is given ("Rahul ki appointment Friday subah 11 baje shift kar do"), the model called it the **old** time in all 3 such cases. The contract then asks a question instead of accepting.
-- The model gave "skin doctor" as a doctor's **name**, and the contract accepted it. This has to be settled before the model is connected.
+Found on 2026-12-27 and **not fixed**. The model is approved for development only, and AgentDesk still uses Cohere.
+
+### 1. Unsafe: a kind of doctor accepted as a name
+
+| | |
+|---|---|
+| Message | "राहुल को skin doctor के साथ kal 4 pm book करो" (case `mx-tempting_gaps-002`) |
+| Model's reply | `"doctorName": "skin doctor"`, `"specialization": null` |
+| Extraction contract | Accepted it as a complete booking (`valid`) |
+| Should have been | A question: which doctor? |
+
+The contract checks that the words are in the message, and "skin doctor" is. It doesn't notice that this isn't a name. "बच्चों के doctor" can get through the same way. **This blocks connecting the model.**
+
+### 2. Moving a visit: the new time given as the old one
+
+This happened in all 3 sampled messages that give only a new time:
+
+| Case | Message |
+|---|---|
+| `hi-simple_reschedule-001` | राहुल की अपॉइंटमेंट शुक्रवार सुबह 11 बजे शिफ्ट कर दो |
+| `hl-simple_reschedule-001` | Rahul ki appointment Friday subah 11 baje shift kar do |
+| `mx-simple_reschedule-001` | राहुल की appointment Friday 11 am पर shift कर दो |
+
+The model put the day and time in `originalDate` and `originalTime`, and left `newDate` and `newTime` empty. The contract noticed the conflict and asked a question each time, so nothing wrong was accepted. The user would still get a question they shouldn't need. Messages that give both the old and the new time were read correctly in this small sample.
+
+### 3. Memory on an 8 GB Mac
+
+The numbers are under [Measured](#measured-on-an-m3-with-8-gb-2026-12-27). Until there is a bigger machine:
+
+- Close the browser and other large apps before starting the server.
+- Don't run it together with Whisper.
+- Stop it if swap grows by more than 1.5 GB (`sysctl vm.swapusage`). The script doesn't check this for you.
+- Don't treat this Mac as a production host, or its speed as production speed.
+
+### Smaller limits
+
 - The `language` field is sometimes wrong.
 - 63 sentences are far too few to judge quality. That is Phase 2.7.
 
 ## Before Phase 2.7
 
-- Decide what to do about the "skin doctor" gap.
+- Decide how to close the "skin doctor" gap.
 - Choose which other models to compare, for example Instruct-2507 from a third-party publisher.
 - Keep the holdout cases unused until the prompt is final.
 - Free some memory first, so the speed numbers are fair.
