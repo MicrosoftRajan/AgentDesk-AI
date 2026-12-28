@@ -10,6 +10,7 @@
 # - Runs in the foreground. Stop it with Ctrl-C. Optional settings:
 #     LLAMA_SERVER_BIN   default: ../llama.cpp/b13368/llama-server
 #     LLM_MODEL_PATH     default: ../models/Qwen3-4B-Q4_K_M.gguf
+#     LLM_CONTEXT        4096 (default) or 2048, nothing else
 set -euo pipefail
 
 if [ "$#" -gt 0 ]; then
@@ -21,6 +22,12 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BIN="${LLAMA_SERVER_BIN:-$ROOT/llama.cpp/b13368/llama-server}"
 MODEL="${LLM_MODEL_PATH:-$ROOT/models/Qwen3-4B-Q4_K_M.gguf}"
 SUMS="$ROOT/models.sha256"
+CONTEXT="${LLM_CONTEXT:-4096}"
+
+if [ "$CONTEXT" != 4096 ] && [ "$CONTEXT" != 2048 ]; then
+  echo "LLM_CONTEXT must be 4096 or 2048." >&2
+  exit 2
+fi
 
 if [ ! -x "$BIN" ]; then
   echo "llama-server not found or not executable at $BIN. See LOCAL-LLM.md." >&2
@@ -53,5 +60,5 @@ fi
 echo "Starting llama-server on 127.0.0.1:8080 with $NAME"
 exec /usr/bin/env -i HOME="${HOME:-/}" PATH=/usr/bin:/bin "$BIN" \
   --model "$MODEL" --alias qwen3-4b --host 127.0.0.1 --port 8080 \
-  --ctx-size 4096 --parallel 1 --gpu-layers all --cache-ram 0 --predict 1000 \
+  --ctx-size "$CONTEXT" --parallel 1 --gpu-layers all --cache-ram 0 --predict 1000 \
   --reasoning off --cors-origins localhost --no-ui --no-slots --offline --log-verbosity 3

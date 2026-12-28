@@ -2,7 +2,7 @@
 
 How to run a small language model on your Mac with [llama.cpp](https://github.com/ggml-org/llama.cpp), for AgentDesk's extraction work (plan 89).
 
-**AgentDesk doesn't use this in production.** The running server still uses Cohere. Use made-up sentences only, never real patient data.
+**AgentDesk doesn't use this in production.** The server uses Cohere unless `AI_STAFF_PROVIDER=local` is set, which works only in development, with a database on this computer. Drafts from the local model can't be sent. Use made-up sentences only, never real patient data.
 
 ## What you need
 
@@ -124,53 +124,25 @@ The first start pushed other apps into swap. **8 GB is enough for one developer 
 - The last message stays in the server's memory until the next one or a stop. macOS may write memory to its (encrypted) swap.
 - Readable JSON isn't the same as a correct answer. Every reply still goes through the extraction contract, and nothing here can book, move or cancel.
 
-## Open problems before this model is connected
+## Open problems before this model may be used for real
 
-Found on 2026-12-27 and **not fixed**. The model is approved for development only, and AgentDesk still uses Cohere.
+Phase 2.7 measured the model on 588 made-up sentences: **blocked.** Phase 2.8 connected it for development only and tested 100 new sentences: **still blocked.** All numbers are in the backend, in `eval/extraction/RESULTS-2.7.md` and `RESULTS-2.8.md`.
 
-### 1. Unsafe: a kind of doctor accepted as a name
-
-| | |
+| Problem | Status |
 |---|---|
-| Message | "राहुल को skin doctor के साथ kal 4 pm book करो" (case `mx-tempting_gaps-002`) |
-| Model's reply | `"doctorName": "skin doctor"`, `"specialization": null` |
-| Extraction contract | Accepted it as a complete booking (`valid`) |
-| Should have been | A question: which doctor? |
+| A kind of doctor ("skin doctor") accepted as a name | Fixed in the extraction contract |
+| A relative's visit accepted for the person named | Fixed in the extraction contract |
+| A person who only passed the message on is taken as the patient | Not seen in the 40 newest sentences of this kind. **The caller can still be taken as the doctor** (`hl-relayed-607`). |
+| **A patient accepted although the speaker isn't sure who it is** (`hi-ambiguous_patient-601`) | **Open. Keeps drafts from being sent.** |
+| A new time given as the old one when a visit is moved | Better with the new prompt, 84% right on new sentences. The contract asks, so nothing wrong is accepted. |
+| Intent right in 86% of new sentences (target 95%) | Open. Mostly extra questions and refusals. |
 
-The contract checks that the words are in the message, and "skin doctor" is. It doesn't notice that this isn't a name. "बच्चों के doctor" can get through the same way. **This blocks connecting the model.**
-
-### 2. Moving a visit: the new time given as the old one
-
-This happened in all 3 sampled messages that give only a new time:
-
-| Case | Message |
-|---|---|
-| `hi-simple_reschedule-001` | राहुल की अपॉइंटमेंट शुक्रवार सुबह 11 बजे शिफ्ट कर दो |
-| `hl-simple_reschedule-001` | Rahul ki appointment Friday subah 11 baje shift kar do |
-| `mx-simple_reschedule-001` | राहुल की appointment Friday 11 am पर shift कर दो |
-
-The model put the day and time in `originalDate` and `originalTime`, and left `newDate` and `newTime` empty. The contract noticed the conflict and asked a question each time, so nothing wrong was accepted. The user would still get a question they shouldn't need. Messages that give both the old and the new time were read correctly in this small sample.
-
-### 3. Memory on an 8 GB Mac
-
-The numbers are under [Measured](#measured-on-an-m3-with-8-gb-2026-12-27). Until there is a bigger machine:
-
-- Close the browser and other large apps before starting the server.
-- Don't run it together with Whisper.
-- Stop it if swap grows by more than 1.5 GB (`sysctl vm.swapusage`). The script doesn't check this for you.
+**Memory on an 8 GB Mac.** The server needs about 3.3 GB, and three benchmark runs had to stop because of swap.
+- Close the browser and other large apps before starting it, and don't run it together with Whisper.
+- Stop it if swap grows by more than 1.5 GB (`sysctl vm.swapusage`). `npm run llm:bench` checks this; the start script doesn't.
 - Don't treat this Mac as a production host, or its speed as production speed.
 
-### Smaller limits
-
-- The `language` field is sometimes wrong.
-- 63 sentences are far too few to judge quality. That is Phase 2.7.
-
-## Before Phase 2.7
-
-- Decide how to close the "skin doctor" gap.
-- Choose which other models to compare, for example Instruct-2507 from a third-party publisher.
-- Keep the holdout cases unused until the prompt is final.
-- Free some memory first, so the speed numbers are fair.
+`LLM_CONTEXT=2048` saves about 0.3 GB, but a long Hindi message and its reply may not fit. 4096 is the default.
 
 ## Remove it
 
