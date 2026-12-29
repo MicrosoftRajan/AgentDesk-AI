@@ -2,7 +2,7 @@
 
 How to run a small language model on your Mac with [llama.cpp](https://github.com/ggml-org/llama.cpp), for AgentDesk's extraction work (plan 89).
 
-**AgentDesk doesn't use this in production.** The server uses Cohere unless `AI_STAFF_PROVIDER=local` is set, which works only in development, with a database on this computer. Drafts from the local model can't be sent. Use made-up sentences only, never real patient data.
+**AgentDesk doesn't use this in production.** It is AgentDesk's only language model (plan 100), for development only: the server uses it when `LOCAL_LLM_URL` is set, with a database on this computer. Drafts from it can't be sent or confirmed. For the Docker backend with a real database, see plan 101 in `docs/12-staff-assistant-local.md`; the server still listens on `127.0.0.1` only. Use made-up sentences only, never real patient data.
 
 ## What you need
 
@@ -63,7 +63,7 @@ The script takes no arguments. These settings are fixed:
 | `--gpu-layers all` | Everything on Metal |
 | `--cache-ram 0` | The default keeps up to 8 GB of old prompts |
 | `--reasoning off` | No thinking |
-| `--cors-origins localhost` | By default, any website open in your browser could use the server |
+| `--cors-origins localhost,http://host.docker.internal:8080` | By default, any website open in your browser could use the server. Only this computer and its Docker containers get in |
 | `--no-ui --no-slots --offline` | Fewer open routes, no downloads |
 | `--log-verbosity 3` | Messages and replies are logged only at level 5. **Never raise it.** |
 | Empty environment | `LLAMA_ARG_*` variables are ignored |
