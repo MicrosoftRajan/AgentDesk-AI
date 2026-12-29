@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Plan 89 (AgentDesk): starts llama-server for LOCAL DEVELOPMENT on the Mac (Metal), with synthetic data
-# only. The AgentDesk server doesn't use it: Cohere stays the provider. Guide: ../LOCAL-LLM.md
+# only. The AgentDesk server uses it when LOCAL_LLM_URL is set, never in production. Guide: ../LOCAL-LLM.md
 #
 # - Listens on 127.0.0.1:8080 only. llama-server has no login, so it must never be reachable from the
 #   network, a tunnel, a proxy or a published Docker port.
@@ -55,10 +55,11 @@ if /usr/sbin/lsof -nP -iTCP:8080 -sTCP:LISTEN >/dev/null 2>&1; then
 fi
 
 # --cache-ram 0: the default keeps up to 8 GB of old prompts in memory.
-# --cors-origins localhost: the default lets any website open in the browser call the server.
+# --cors-origins: the default lets any website open in the browser call the server. The second name is the one a
+#   Docker container on this computer uses (plan 101); every other host or website still gets 403.
 # --log-verbosity 3: request and reply bodies are logged only from level 5.
 echo "Starting llama-server on 127.0.0.1:8080 with $NAME"
 exec /usr/bin/env -i HOME="${HOME:-/}" PATH=/usr/bin:/bin "$BIN" \
   --model "$MODEL" --alias qwen3-4b --host 127.0.0.1 --port 8080 \
   --ctx-size "$CONTEXT" --parallel 1 --gpu-layers all --cache-ram 0 --predict 1000 \
-  --reasoning off --cors-origins localhost --no-ui --no-slots --offline --log-verbosity 3
+  --reasoning off --cors-origins localhost,http://host.docker.internal:8080 --no-ui --no-slots --offline --log-verbosity 3
