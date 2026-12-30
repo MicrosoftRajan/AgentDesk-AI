@@ -100,7 +100,7 @@ VS Code and Chrome were open.
 
 The first start pushed other apps into swap. **8 GB is enough for one developer testing, with little to spare.** GPU use wasn't measured.
 
-**Don't run it together with whisper-server on 8 GB.** That was not tested. Use one after the other: transcribe, stop Whisper, then extract.
+**Don't run it together with whisper-server on 8 GB.** Use one after the other. AgentDesk's test app does this by itself (`AI_MANAGED_MODELS=1`, plan 105).
 
 ## Problems
 
