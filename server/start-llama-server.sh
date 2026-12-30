@@ -44,7 +44,12 @@ if [ -z "$EXPECTED" ]; then
   echo "No checksum for $NAME in models.sha256: refusing to start." >&2
   exit 1
 fi
-ACTUAL="$(shasum -a 256 "$MODEL" | awk '{ print $1 }')"
+# macOS's own sha256sum needs 1.5 s for this file, shasum 6 s (AgentDesk plan 105).
+if [ -x /sbin/sha256sum ]; then
+  ACTUAL="$(/sbin/sha256sum "$MODEL" | awk '{ print $1 }')"
+else
+  ACTUAL="$(shasum -a 256 "$MODEL" | awk '{ print $1 }')"
+fi
 if [ "$ACTUAL" != "$EXPECTED" ]; then
   echo "Checksum mismatch for $NAME: refusing to start. Download the model again (see LOCAL-LLM.md)." >&2
   exit 1
